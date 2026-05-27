@@ -1,8 +1,15 @@
 from setuptools import find_packages, setup
-from torch.utils.cpp_extension import CUDAExtension, BuildExtension
 import os
 import glob
 
+# Skip CUDA extensions if NESVOR_NO_CUDA env var is set or compilation fails
+SKIP_CUDA = os.environ.get("NESVOR_NO_CUDA", "0") == "1"
+
+if not SKIP_CUDA:
+    try:
+        from torch.utils.cpp_extension import CUDAExtension, BuildExtension
+    except ImportError:
+        SKIP_CUDA = True
 
 root_path = os.path.dirname(__file__)
 
@@ -77,9 +84,9 @@ setup(
     license="MIT",
     zip_safe=False,
     entry_points=get_entry_points(),
-    ext_modules=get_extensions(),
+    ext_modules=[] if SKIP_CUDA else get_extensions(),
     package_data=get_package_data(),
-    cmdclass={"build_ext": BuildExtension},
+    cmdclass={} if SKIP_CUDA else {"build_ext": BuildExtension},
     classifiers=[
         "Intended Audience :: Healthcare Industry",
         "Intended Audience :: Science/Research",
